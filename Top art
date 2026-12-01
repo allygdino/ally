@@ -1,0 +1,434 @@
+
+import streamlit as st
+import random
+
+st.set_page_config(
+    page_title="Top 100 Art Quiz | Master Match",
+    page_icon="🎨",
+    layout="wide"
+)
+
+# -----------------------------
+# DESIGN
+# -----------------------------
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
+
+h1, h2, h3 {
+    font-family: 'Playfair Display', serif !important;
+}
+
+.stApp {
+    background-color: #f5f1e9;
+}
+
+div.stButton > button {
+    border-radius: 12px;
+    min-height: 55px;
+    font-weight: bold;
+}
+
+.art-card {
+    background-color: white;
+    padding: 25px;
+    border-radius: 18px;
+    border: 1px solid #e4ddd2;
+    margin-bottom: 20px;
+}
+
+.small-label {
+    letter-spacing: 3px;
+    color: #9b4936;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# -----------------------------
+# ART DATABASE
+# -----------------------------
+paintings = [
+    {
+        "title": "The Starry Night",
+        "artist": "Vincent van Gogh",
+        "era": "Post-Impressionism",
+        "year": "1889",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Starry_Night.JPG",
+        "significance": "Van Gogh's expressive brushwork, swirling sky and intense colour demonstrate how Post-Impressionist artists moved beyond simply recording what they saw. The painting communicates emotion, imagination and a deeply personal interpretation of the landscape."
+    },
+    {
+        "title": "The Mona Lisa",
+        "artist": "Leonardo da Vinci",
+        "era": "Renaissance",
+        "year": "c. 1503–1506",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg",
+        "significance": "The Mona Lisa represents Renaissance interest in humanism, observation and naturalistic representation. Leonardo's sfumato technique creates subtle transitions between light and shadow, while the portrait's expression and composition continue to intrigue viewers."
+    },
+    {
+        "title": "The Kiss",
+        "artist": "Gustav Klimt",
+        "era": "Art Nouveau / Symbolism",
+        "year": "1907–1908",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg",
+        "significance": "Klimt combined decorative patterns, gold leaf-inspired imagery and intimate figures to challenge the boundary between fine art and decoration. The painting reflects the Vienna Secession and early twentieth-century cultural experimentation."
+    },
+    {
+        "title": "The Girl with a Pearl Earring",
+        "artist": "Johannes Vermeer",
+        "era": "Dutch Golden Age",
+        "year": "c. 1665",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Meisje_met_de_parel.jpg",
+        "significance": "Vermeer demonstrates the Dutch Golden Age fascination with light, domestic realism and careful observation. The painting is often described as a tronie, a study of an imagined character rather than a conventional commissioned portrait."
+    },
+    {
+        "title": "The Birth of Venus",
+        "artist": "Sandro Botticelli",
+        "era": "Early Renaissance",
+        "year": "c. 1485",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg",
+        "significance": "Botticelli's painting reflects the Renaissance revival of classical mythology. Venus illustrates renewed interest in classical literature, idealized beauty and humanist ideas."
+    },
+    {
+        "title": "Impression, Sunrise",
+        "artist": "Claude Monet",
+        "era": "Impressionism",
+        "year": "1872",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Claude_Monet,_Impression,_soleil_levant.jpg",
+        "significance": "The painting helped give Impressionism its name. Monet prioritized fleeting atmospheric conditions, loose brushwork and colour over precise detail, challenging traditional academic expectations."
+    },
+    {
+        "title": "The Scream",
+        "artist": "Edvard Munch",
+        "era": "Expressionism",
+        "year": "1893",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Scream.jpg",
+        "significance": "Munch used distorted forms, dramatic colour and expressive lines to communicate anxiety and psychological experience. The painting influenced Expressionism and the idea that art could communicate inner emotion rather than realistic appearance."
+    },
+    {
+        "title": "American Gothic",
+        "artist": "Grant Wood",
+        "era": "Regionalism",
+        "year": "1930",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Grant_Wood_-_American_Gothic_-_Google_Art_Project.jpg",
+        "significance": "American Gothic became an iconic image of American rural identity. Wood's carefully constructed portrait has been interpreted as satire, admiration and commentary on rural life during the Great Depression."
+    },
+    {
+        "title": "The Persistence of Memory",
+        "artist": "Salvador Dalí",
+        "era": "Surrealism",
+        "year": "1931",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Persistence_of_Memory.jpg",
+        "significance": "Dalí's melting clocks challenge ordinary ideas about time and reality. Surrealism explored dreams, subconscious thought and unexpected imagery, influenced in part by psychoanalysis."
+    },
+    {
+        "title": "Guernica",
+        "artist": "Pablo Picasso",
+        "era": "Cubism / Modernism",
+        "year": "1937",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Guernica.jpg",
+        "significance": "Picasso created Guernica in response to the bombing of the town during the Spanish Civil War. The monumental painting became an international anti-war symbol and demonstrates how art can communicate political protest."
+    },
+    {
+        "title": "The Wanderer Above the Sea of Fog",
+        "artist": "Caspar David Friedrich",
+        "era": "Romanticism",
+        "year": "1818",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Caspar_David_Friedrich_-_Wanderer_above_the_Sea_of_Fog.jpg",
+        "significance": "Friedrich's painting reflects Romanticism's fascination with nature, spirituality, emotion and the sublime. The figure looking across the landscape encourages the viewer to consider humanity's relationship with nature."
+    },
+    {
+        "title": "The Great Wave off Kanagawa",
+        "artist": "Katsushika Hokusai",
+        "era": "Ukiyo-e",
+        "year": "c. 1831",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Great_Wave_off_Kanagawa.jpg",
+        "significance": "Hokusai's woodblock print is an iconic example of Japanese ukiyo-e. Its composition, colour and treatment of movement influenced artists in Europe, particularly during Japonisme in the nineteenth century."
+    },
+    {
+        "title": "The Night Watch",
+        "artist": "Rembrandt van Rijn",
+        "era": "Dutch Golden Age / Baroque",
+        "year": "1642",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/The_Nightwatch_by_Rembrandt.jpg",
+        "significance": "Rembrandt transformed the traditional group portrait through dramatic lighting, movement and composition. The work demonstrates the Baroque interest in theatricality and the use of light to guide the viewer's attention."
+    },
+    {
+        "title": "The Lady of Shalott",
+        "artist": "John William Waterhouse",
+        "era": "Pre-Raphaelite / Romantic",
+        "year": "1888",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/John_William_Waterhouse_-_The_Lady_of_Shalott_-_Google_Art_Project.jpg",
+        "significance": "Waterhouse depicts a figure from Alfred Lord Tennyson's poem. The painting reflects Pre-Raphaelite interest in literary narratives, medieval themes, rich colour and carefully detailed imagery."
+    },
+    {
+        "title": "The Hay Wain",
+        "artist": "John Constable",
+        "era": "Romanticism",
+        "year": "1821",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/John_Constable_-_The_Hay_Wain.jpg",
+        "significance": "Constable's landscape celebrates the English countryside and challenges the dominance of historical and mythological subjects in academic art. His observational approach influenced landscape painting."
+    }
+]
+
+# -----------------------------
+# SESSION STATE
+# -----------------------------
+if "mode" not in st.session_state:
+    st.session_state.mode = "Master Match"
+
+if "questions" not in st.session_state:
+    st.session_state.questions = []
+
+if "index" not in st.session_state:
+    st.session_state.index = 0
+
+if "score" not in st.session_state:
+    st.session_state.score = 0
+
+if "answered" not in st.session_state:
+    st.session_state.answered = False
+
+if "selected" not in st.session_state:
+    st.session_state.selected = None
+
+if "finished" not in st.session_state:
+    st.session_state.finished = False
+
+# -----------------------------
+# HEADER
+# -----------------------------
+st.markdown(
+    "<div style='text-align:center'>"
+    "<div class='small-label'>ART HISTORY · VISUAL KNOWLEDGE · CHALLENGE</div>"
+    "</div>",
+    unsafe_allow_html=True
+)
+
+st.title("🎨 TOP 100 ART QUIZ")
+st.markdown(
+    "<h3 style='text-align:center'>MASTER MATCH</h3>",
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    """
+    <div class="art-card">
+    <h3>Why does art matter?</h3>
+    Art is more than something beautiful to look at. Paintings can reveal the
+    beliefs, struggles, politics, values, technologies and everyday lives of
+    the people who created them. Artists document history, challenge traditions,
+    communicate emotion and influence how societies understand the world.
+
+    By studying significant artworks, we can explore the past, recognize
+    cultural change, understand different perspectives and discover how
+    artistic ideas continue to shape the world today.
+
+    <b>Look closely. Think critically. Make the match.</b>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+# -----------------------------
+# GAME START
+# -----------------------------
+st.subheader("Choose your challenge")
+
+mode = st.radio(
+    "Game mode",
+    ["Match the Artist", "Match the Era", "Master Match"],
+    horizontal=True,
+    key="mode_choice"
+)
+
+if st.button("🎮 Start / Restart Quiz", use_container_width=True):
+
+    st.session_state.mode = mode
+    st.session_state.questions = random.sample(paintings, len(paintings))
+    st.session_state.index = 0
+    st.session_state.score = 0
+    st.session_state.answered = False
+    st.session_state.selected = None
+    st.session_state.finished = False
+
+# -----------------------------
+# QUIZ
+# -----------------------------
+if st.session_state.questions and not st.session_state.finished:
+
+    p = st.session_state.questions[st.session_state.index]
+
+    total = len(st.session_state.questions)
+
+    st.progress(st.session_state.index / total)
+
+    st.caption(
+        f"Painting {st.session_state.index + 1} of {total} "
+        f"| Score: {st.session_state.score}"
+    )
+
+    if st.session_state.mode == "Match the Artist":
+        question_text = "Who created this painting?"
+        correct = p["artist"]
+
+    elif st.session_state.mode == "Match the Era":
+        question_text = "Which art movement or era does this painting belong to?"
+        correct = p["era"]
+
+    else:
+        question_text = "Match both the artist and the art era."
+        correct = p["artist"] + " — " + p["era"]
+
+    st.subheader(question_text)
+
+    st.image(p["image"], width=700)
+
+    st.markdown(
+        f"<div style='text-align:center;font-size:20px'><b>{p['title']}</b></div>",
+        unsafe_allow_html=True
+    )
+
+    # Create answer choices
+    distractors = [x for x in paintings if x != p]
+    distractors = random.sample(distractors, 3)
+
+    if st.session_state.mode == "Match the Artist":
+        options = [x["artist"] for x in distractors]
+        options.append(p["artist"])
+
+    elif st.session_state.mode == "Match the Era":
+        options = [x["era"] for x in distractors]
+        options.append(p["era"])
+
+    else:
+        options = [
+            x["artist"] + " — " + x["era"]
+            for x in distractors
+        ]
+        options.append(correct)
+
+    options = list(set(options))
+
+    while len(options) < 4:
+        extra = random.choice(paintings)
+
+        if st.session_state.mode == "Match the Artist":
+            value = extra["artist"]
+        elif st.session_state.mode == "Match the Era":
+            value = extra["era"]
+        else:
+            value = extra["artist"] + " — " + extra["era"]
+
+        if value not in options:
+            options.append(value)
+
+    options = random.sample(options, 4)
+
+    # ANSWERS
+    if not st.session_state.answered:
+
+        for option in options:
+
+            if st.button(option, key="option_" + option, use_container_width=True):
+
+                st.session_state.selected = option
+                st.session_state.answered = True
+
+                if option == correct:
+                    st.session_state.score += 1
+
+                st.rerun()
+
+    # FEEDBACK
+    if st.session_state.answered:
+
+        if st.session_state.selected == correct:
+            st.success("🎉 Correct!")
+        else:
+            st.error("Not quite!")
+
+        st.markdown(f"### {p['title']}")
+        st.markdown(f"**Artist:** {p['artist']}")
+        st.markdown(f"**Era:** {p['era']}")
+        st.markdown(f"**Date:** {p['year']}")
+
+        st.markdown("### Why is this artwork significant?")
+
+        st.info(p["significance"])
+
+        st.markdown(f"**Correct answer:** {correct}")
+
+        if st.button("➡️ Next Painting", use_container_width=True):
+
+            st.session_state.index += 1
+            st.session_state.answered = False
+            st.session_state.selected = None
+
+            if st.session_state.index >= total:
+                st.session_state.finished = True
+
+            st.rerun()
+
+# -----------------------------
+# FINAL SCORE
+# -----------------------------
+if st.session_state.finished:
+
+    total = len(st.session_state.questions)
+
+    st.balloons()
+
+    st.markdown("---")
+    st.title("🏆 Quiz Complete!")
+
+    st.metric("Final Score", f"{st.session_state.score} / {total}")
+
+    percentage = round(st.session_state.score / total * 100)
+
+    st.metric("Accuracy", f"{percentage}%")
+
+    if percentage >= 80:
+        st.success("Excellent! You have a strong understanding of art history.")
+
+    elif percentage >= 50:
+        st.info("Good work! Keep exploring the artists and movements of art history.")
+
+    else:
+        st.warning("Keep practising! Every painting is an opportunity to learn.")
+
+    if st.button("🔄 Play Again", use_container_width=True):
+
+        st.session_state.questions = random.sample(paintings, len(paintings))
+        st.session_state.index = 0
+        st.session_state.score = 0
+        st.session_state.answered = False
+        st.session_state.selected = None
+        st.session_state.finished = False
+
+        st.rerun()
+
+# -----------------------------
+# FOOTER
+# -----------------------------
+st.markdown("---")
+
+st.markdown(
+    """
+    <div style='text-align:center;color:#777168'>
+    TOP 100 ART QUIZ · MASTER MATCH<br>
+    Art History Learning & Visual Literacy
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    "[TOPofART Top 100 Reference List](https://www.topofart.com/top-100-art-reproductions.php)"
+)
